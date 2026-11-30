@@ -167,6 +167,7 @@ class AudioLevelMeter(QWidget):
         self.peak_band_hold = np.zeros(self.NUM_BANDS)
 
         self.recording = False
+        self.recording_failed = False
         self.audio_file = None
         self.recording_start_time = 0
 
@@ -511,6 +512,7 @@ class AudioLevelMeter(QWidget):
                 self.audio_file.setsampwidth(2)
                 self.audio_file.setframerate(self.sample_rate)
                 
+                self.recording_failed = False
                 self.recording = True
                 self.recording_start_time = now
                 self.btn_record.setStyleSheet("background-color: darkred; color: white; border: 1px solid red;")
@@ -633,9 +635,12 @@ class AudioLevelMeter(QWidget):
             if indata.shape[1] != len(self.rms_level):
                 return
 
-            if self.recording and self.audio_file:
-                audio_data_int16 = (indata * 32767).astype(np.int16)
-                self.audio_file.writeframes(audio_data_int16.tobytes())
+            if self.recording and self.audio_file and not self.recording_failed:
+                try:
+                    audio_data_int16 = (indata * 32767).astype(np.int16)
+                    self.audio_file.writeframes(audio_data_int16.tobytes())
+                except Exception:
+                    self.recording_failed = True
             
             self._update_rms_levels(indata, frames)
 
@@ -668,10 +673,15 @@ class AudioLevelMeter(QWidget):
                                 self.peak_band_hold[i] = int(self.PEAK_HOLD_TIME * 1000 / self.update_interval)
                         except:
                             self.band_levels[i] = -self.LEVEL_RANGE
-        except:
+        except Exception:
             pass
 
     def update_meter(self):
+            if getattr(self, 'recording_failed', False) and self.recording:
+                self.toggle_record()
+                self.btn_record.setText("ERR")
+                self.btn_record.setStyleSheet("background-color: darkred; color: white; border: 1px solid red;")
+
             # --- WATCHDOG (Защита от обрывов потока) ---
             if hasattr(self, 'last_callback_time') and (time.time() - self.last_callback_time > 1.5):
                 # Проверяем, не находимся ли мы уже в процессе восстановления
