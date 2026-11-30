@@ -434,10 +434,51 @@ class AudioLevelMeter(QWidget):
 
     def update_rms_buffer(self):
         if hasattr(self, 'sample_rate') and self.sample_rate > 0:
-            self.rms_buffer_size = int(self.rms_window_size * self.sample_rate / 1000)
+            self.rms_buffer_size = max(1, int(self.rms_window_size * self.sample_rate / 1000))
             if hasattr(self, 'input_channels'):
-                self.audio_buffer = np.zeros((self.rms_buffer_size, self.input_channels))
+                self.audio_buffer = np.zeros((self.rms_buffer_size, self.input_channels), dtype=np.float32)
+                self.rms_sum_sq = np.zeros(self.input_channels, dtype=np.float64)
             self.buffer_index = 0
+            self.buffer_filled = 0
+
+    def _update_rms_levels(self, indata, frames):
+        if frames <= 0:
+            return
+        if not hasattr(self, 'audio_buffer') or not hasattr(self, 'rms_sum_sq'):
+            self.update_rms_buffer()
+        size = self.rms_buffer_size
+        data = np.asarray(indata, dtype=np.float32)
+
+        if frames >= size:
+            window = data[-size:]
+            self.audio_buffer[:] = window
+            self.rms_sum_sq = np.sum(window.astype(np.float64) ** 2, axis=0)
+            self.buffer_index = 0
+            self.buffer_filled = size
+        else:
+            end = self.buffer_index + frames
+            new_sum = np.sum(data.astype(np.float64) ** 2, axis=0)
+            if end <= size:
+                old = self.audio_buffer[self.buffer_index:end]
+                self.rms_sum_sq += new_sum - np.sum(old.astype(np.float64) ** 2, axis=0)
+                self.audio_buffer[self.buffer_index:end] = data
+            else:
+                first = size - self.buffer_index
+                second = frames - first
+                old_first = self.audio_buffer[self.buffer_index:]
+                old_second = self.audio_buffer[:second]
+                self.rms_sum_sq += new_sum - np.sum(old_first.astype(np.float64) ** 2, axis=0) - np.sum(old_second.astype(np.float64) ** 2, axis=0)
+                self.audio_buffer[self.buffer_index:] = data[:first]
+                self.audio_buffer[:second] = data[first:]
+            self.buffer_index = end % size
+            self.buffer_filled = min(size, self.buffer_filled + frames)
+
+        self.rms_sum_sq = np.maximum(self.rms_sum_sq, 0.0)
+        filled = max(self.buffer_filled, 1)
+        rms_values = np.sqrt(self.rms_sum_sq / filled)
+        floor = 10 ** (-self.LEVEL_RANGE / 20)
+        for channel in range(self.input_channels):
+            self.rms_level[channel] = 20 * np.log10(max(rms_values[channel], floor))
 
     def create_filters(self):
         filters = []
@@ -596,22 +637,9 @@ class AudioLevelMeter(QWidget):
                 audio_data_int16 = (indata * 32767).astype(np.int16)
                 self.audio_file.writeframes(audio_data_int16.tobytes())
             
-            frames_to_copy = min(frames, self.rms_buffer_size - self.buffer_index)
-            self.audio_buffer[self.buffer_index:self.buffer_index + frames_to_copy] = indata[:frames_to_copy]
-            self.buffer_index += frames_to_copy
-            
-            if self.buffer_index >= self.rms_buffer_size:
-                self.buffer_index = 0
-            
-            for channel in range(self.input_channels):
-                valid_data_count = min(self.buffer_index + frames, self.rms_buffer_size)
-                if valid_data_count > 0:
-                    channel_data = self.audio_buffer[:valid_data_count, channel]
-                    rms = np.sqrt(np.mean(channel_data**2))
-                    self.rms_level[channel] = 20 * np.log10(max(rms, 10**(-60/20)))
-                else:
-                    self.rms_level[channel] = -self.LEVEL_RANGE
+            self._update_rms_levels(indata, frames)
 
+            for channel in range(self.input_channels):
                 peak = np.max(np.abs(indata[:, channel]))
                 peak_db = 20 * np.log10(max(min(peak, 1.0), 1e-6))
                 
