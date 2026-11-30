@@ -637,7 +637,7 @@ class AudioLevelMeter(QWidget):
 
             if self.recording and self.audio_file and not self.recording_failed:
                 try:
-                    audio_data_int16 = (indata * 32767).astype(np.int16)
+                    audio_data_int16 = (np.clip(indata, -1.0, 1.0) * 32767).astype(np.int16)
                     self.audio_file.writeframes(audio_data_int16.tobytes())
                 except Exception:
                     self.recording_failed = True
