@@ -1,5 +1,7 @@
 For those who couldn't handle Russian: [the English version is here](README_EN.MD).
 
+Srpska verzija: [README_SR.MD](README_SR.MD).
+
 # VU Meter
 
 Инструмент для мониторинга уровня звука и частотного анализа в реальном времени для macOS. Приложение позволяет отслеживать громкость, предотвращать перегрузки (клиппинг) и записывать аудио высокого качества.
