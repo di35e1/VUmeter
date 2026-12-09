@@ -6,7 +6,7 @@ Srpska verzija: [README_SR.MD](README_SR.MD).
 
 Инструмент для мониторинга уровня звука и частотного анализа в реальном времени для macOS. Приложение позволяет отслеживать громкость, предотвращать перегрузки (клиппинг) и записывать аудио высокого качества.
 
-<img src="./screenshot.png" alt="VU Meter App" width="600">
+https://github.com/user-attachments/assets/5fdd9148-fc0a-492e-b3ee-05eab52a1db5 
 
 ## Основные возможности
 
