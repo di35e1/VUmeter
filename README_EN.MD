@@ -2,7 +2,7 @@
 
 A real-time audio level monitoring and frequency analysis tool for macOS. The app lets you track volume, prevent overload (clipping), and record high-quality audio.
 
-<video src="https://github.com/user-attachments/assets/5fdd9148-fc0a-492e-b3ee-05eab52a1db5" poster="./screenshot.png" width="600" controls></video>
+[![VU Meter demo](./screenshot.png)](https://github.com/user-attachments/assets/5fdd9148-fc0a-492e-b3ee-05eab52a1db5)
 
 ## Key Features
 

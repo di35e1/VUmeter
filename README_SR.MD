@@ -6,7 +6,7 @@ Srpska verzija: [README_SR.MD](README_SR.MD).
 
 Alat za praćenje nivoa zvuka i analizu frekvencija u realnom vremenu za macOS. Aplikacija omogućava praćenje glasnoće, sprečavanje preopterećenja (klipinga) i snimanje zvuka visokog kvaliteta.
 
-<video src="https://github.com/user-attachments/assets/5fdd9148-fc0a-492e-b3ee-05eab52a1db5" poster="./screenshot.png" width="600" controls></video>
+[![VU Meter demo](./screenshot.png)](https://github.com/user-attachments/assets/5fdd9148-fc0a-492e-b3ee-05eab52a1db5)
 
 ## Glavne mogućnosti
 
